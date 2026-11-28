@@ -1,34 +1,32 @@
-/* XMUM Helper Service Worker：同源静态资源“先读缓存、后台更新”（stale-while-revalidate）。
-   改动页面后只要升级 VERSION，旧缓存会在激活时被清理。跨域 API（天气/汇率）不拦截，仍走页面自己的缓存与限频。 */
-const VERSION = "xmum-604261d3";
-const SHELL = ["./", "index.html", "campus-map.webp", "manifest.webmanifest", "icon-192.png"];
-
-self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+/* Cache only this app's public shell. Keep other apps' caches intact. */
+const PREFIX = 'xmum-helper:' + self.registration.scope + ':';
+const VERSION = PREFIX + '2026-11-29-v1';
+const SHELL = ['./', 'index.html', 'enhancements.css', 'campus-map.webp', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const shellURLs = new Set(SHELL.map(path => new URL(path, self.registration.scope).href));
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });
-
-self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== VERSION).map(key => caches.delete(key))))
+    .then(() => self.clients.claim()));
 });
-
-self.addEventListener("fetch", (e) => {
-  const req = e.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  e.respondWith(
-    caches.open(VERSION).then((cache) =>
-      cache.match(req, { ignoreSearch: true }).then((hit) => {
-        const net = fetch(req)
-          .then((res) => { if (res && res.ok) cache.put(req, res.clone()); return res; })
-          .catch(() => null);
-        if (hit) { e.waitUntil(net); return hit; }
-        return net.then((res) => res || (req.mode === "navigate" ? cache.match("index.html") : Response.error()));
-      })
-    )
-  );
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  url.search = '';
+  if (request.method !== 'GET' || !shellURLs.has(url.href)) return;
+  const cachePromise = caches.open(VERSION);
+  const network = fetch(request).then(async response => {
+    if (response.ok) await (await cachePromise).put(url.href, response.clone());
+    return response;
+  }).catch(() => null);
+  // Register lifetime work synchronously, including the completed cache write.
+  event.waitUntil(network);
+  event.respondWith(cachePromise.then(async cache => {
+    const cached = await cache.match(url.href);
+    if (cached) return cached;
+    const response = await network;
+    return response || (request.mode === 'navigate' && await cache.match(new URL('index.html', self.registration.scope).href)) || Response.error();
+  }));
 });
