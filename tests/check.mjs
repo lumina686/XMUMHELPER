@@ -5,6 +5,8 @@ import vm from 'node:vm';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(script);
 const source = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+new vm.Script(fs.readFileSync(new URL('../image-import.js', import.meta.url), 'utf8'));
+const version = source.match(/const VERSION = PREFIX \+ '([^']+)'/)[1];
 const scope = 'https://example.com/XMUMHELPER/';
 const prefix = 'xmum-helper:' + scope + ':';
 const listeners = {};
@@ -16,7 +18,7 @@ const context = {
   self: {registration:{scope}, addEventListener:(type, fn)=>listeners[type]=fn,
     skipWaiting:async()=>{}, clients:{claim:async()=>{}}},
   caches: {
-    keys: async()=>['unrelated-cache', 'xmum-helper:https://example.com/other/:v1', prefix+'old', prefix+'2026-11-29-v1'],
+    keys: async()=>['unrelated-cache', 'xmum-helper:https://example.com/other/:v1', prefix+'old', prefix+version],
     delete: async key=>removed.push(key),
     open: async()=>({
       addAll: async paths=>paths.forEach(path=>assert.ok(fs.existsSync(new URL('../'+(path==='./'?'index.html':path),import.meta.url)))),

@@ -85,6 +85,7 @@
 <div id="root"></div>
 <noscript>校园助手需要启用 JavaScript 才能显示课表和生活工具。</noscript>
 
+<script src="image-import.js"></script>
 <script>
 (() => {
   // src/runtime.js
@@ -2338,6 +2339,9 @@
   }
   var SAMPLE_PASTE = "CSC2001 \u6570\u636E\u7ED3\u6784 \u5468\u4E00 08:30-10:30\nMAT1002 \u9AD8\u7B49\u6570\u5B66 Tue 14:00-16:00, Thu 14:00-16:00\nAcademic English\nWednesday 9:00 AM - 11:00 AM";
   function ImportModal({ customized, onApply, onFileApply, onManual, onClose }) {
+    const job = useRef(null);
+    const [progress, setProgress] = useState("");
+    useEffect(() => () => job.current?.abort(), []);
     const [text, setText] = useState("");
     const [mode, setMode] = useState(customized ? "append" : "replace");
     const [busy, setBusy] = useState(false);
@@ -2368,28 +2372,43 @@
       return () => window.removeEventListener("keydown", onKey);
     }, [onClose]);
     const handleFile = async (file) => {
-      if (!file) return;
-      setFileErr("");
-      setFileDiag([]);
-      if (!/\.(html?|xhtml)$/i.test(file.name) && file.type !== "text/html") {
-        setFileErr("\u8BF7\u9009\u62E9 .html \u6216 .htm \u6587\u4EF6\uFF08\u6559\u52A1\u7CFB\u7EDF\u8BFE\u8868\u9875\u9762\u53E6\u5B58\u800C\u6765\uFF09\u3002");
+      if (!file || job.current) return;
+      setFileErr(""); setFileDiag([]); setProgress("");
+      const isImage = window.TimetableImage.accepts(file);
+      const isHtml = /\.(html?|xhtml)$/i.test(file.name) || file.type === "text/html";
+      if (!isImage && !isHtml) {
+        setFileErr("请选择 HTML 或 JPG、PNG、WebP、BMP、GIF、AVIF 图片。HEIC / HEIF、TIFF 请先转换为 JPG 或 PNG。");
         return;
       }
+      const controller = new AbortController();
+      job.current = controller;
       setBusy(true);
       try {
-        const html = await readHtmlFile(file);
-        const items = parseTimetableHtml(html);
-        if (items.length === 0) {
-          setFileErr("\u89E3\u6790\u5931\u8D25\uFF1A\u6CA1\u6709\u5728\u8FD9\u4E2A\u6587\u4EF6\u91CC\u627E\u5230\u201C\u661F\u671F + \u65F6\u95F4\u6BB5\u201D\u7684\u8BFE\u7A0B\u3002\u8BF7\u786E\u8BA4\u4FDD\u5B58\u7684\u662F\u8BFE\u8868\u9875\u9762\u672C\u8EAB\uFF0C\u6216\u6539\u7528\u4E0B\u65B9\u7684\u7C98\u8D34\u6587\u672C\u3002");
-          setFileDiag((items.diag || []).slice(0, 8));
+        if (isImage) {
+          const recognized = await window.TimetableImage.recognize(file, {
+            signal: controller.signal, onProgress: setProgress
+          });
+          if (controller.signal.aborted) return;
+          setText(recognized);
+          setProgress(recognized ? "识别完成。请核对下方文字、星期和时间，确认预览后再导入。表格列可能需要手动整理。" : "");
+          if (!recognized) setFileErr("未识别到文字，请上传清晰的课表截图，或使用 HTML 导入。");
         } else {
-          onFileApply(items, file.name, (items.diag || []).length);
+          const html = await readHtmlFile(file);
+          if (controller.signal.aborted) return;
+          const items = parseTimetableHtml(html);
+          if (!items.length) {
+            setFileErr("未找到课程，请确认是课表页面，或改用下方文本导入。");
+            setFileDiag((items.diag || []).slice(0, 8));
+          } else onFileApply(items, file.name, (items.diag || []).length);
         }
       } catch (err) {
-        console.log("[XMUM \u8BFE\u8868] \u8BFB\u53D6\u6216\u89E3\u6790\u5931\u8D25", err);
-        setFileErr("\u89E3\u6790\u5931\u8D25\uFF1A" + (err && err.message ? err.message : "\u8BFB\u53D6\u6587\u4EF6\u65F6\u51FA\u9519\uFF0C\u8BF7\u91CD\u8BD5"));
+        if (!controller.signal.aborted) setFileErr(err.message || "识别失败，请重试或使用 HTML 导入。");
+      } finally {
+        if (job.current === controller) {
+          job.current = null;
+          if (!controller.signal.aborted) setBusy(false);
+        }
       }
-      setBusy(false);
     };
     const sorted = parsed.slice().sort((a, b) => DAY_ORDER.indexOf(a.day) - DAY_ORDER.indexOf(b.day) || toMin(a.start) - toMin(b.start));
     return /* @__PURE__ */ h("div", { className: "fixed inset-0 z-50 flex items-end justify-center sm:items-center", role: "dialog", "aria-modal": "true", "aria-label": "\u667A\u80FD\u5BFC\u5165\u8BFE\u8868" }, /* @__PURE__ */ h("button", { type: "button", "aria-label": "\u5173\u95ED", onClick: onClose, className: "absolute inset-0 bg-black/70" }), /* @__PURE__ */ h(
@@ -2408,7 +2427,7 @@
         },
         /* @__PURE__ */ h(I.X, { size: 18 })
       )),
-      /* @__PURE__ */ h("div", { className: "min-h-0 flex-1 overflow-y-auto px-4 py-4" }, /* @__PURE__ */ h("p", { className: "mb-3 rounded-xl border border-emerald-300/30 bg-emerald-300/10 px-3 py-2 text-sm leading-relaxed text-emerald-50" }, "\u63D0\u793A\uFF1A\u8BF7\u5148\u5230 AC \u754C\u9762\u76F4\u63A5\u5BFC\u51FA\u8BFE\u8868\uFF0C\u518D\u628A\u5BFC\u51FA\u7684\u6587\u4EF6\u4E0A\u4F20\u5230\u8FD9\u91CC\u3002"), /* @__PURE__ */ h(
+      /* @__PURE__ */ h("div", { className: "min-h-0 flex-1 overflow-y-auto px-4 py-4" }, /* @__PURE__ */ h("p", { className: "mb-3 rounded-xl border border-emerald-300/30 bg-emerald-300/10 px-3 py-2 text-sm leading-relaxed text-emerald-50" }, "支持 AC 导出的 HTML，也可上传课表截图或照片。图片首次识别需联网加载引擎，照片不上传。GIF 请使用静态图片；建议使用清晰、正向的截图。"), /* @__PURE__ */ h(
         "label",
         {
           htmlFor: "file-in",
@@ -2425,14 +2444,15 @@
           className: "flex min-h-[132px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-5 text-center " + (drag ? "border-sky-400 bg-sky-400/10" : "border-zinc-600 bg-zinc-950 active:bg-zinc-800")
         },
         /* @__PURE__ */ h("span", { className: "flex h-11 w-11 items-center justify-center rounded-full bg-sky-400/15 text-sky-300" }, /* @__PURE__ */ h(I.Upload, { size: 22 })),
-        /* @__PURE__ */ h("span", { className: "text-base font-semibold text-zinc-50" }, busy ? "\u6B63\u5728\u89E3\u6790\u2026" : "\u4E0A\u4F20\u6559\u52A1\u8BFE\u8868 HTML \u6587\u4EF6"),
-        /* @__PURE__ */ h("span", { className: "text-xs text-zinc-400" }, "\u70B9\u51FB\u9009\u62E9 .html \u6587\u4EF6")
+        /* @__PURE__ */ h("span", { className: "text-base font-semibold text-zinc-50" }, busy ? "\u6B63\u5728\u89E3\u6790\u2026" : "上传课表文件或照片"),
+        /* @__PURE__ */ h("span", { className: "text-xs text-zinc-400" }, "HTML · JPG / JPEG · PNG · WebP · BMP · GIF · AVIF（图片 ≤20MB）")
       ), /* @__PURE__ */ h(
         "input",
         {
           id: "file-in",
           type: "file",
-          accept: ".html,.htm,.xhtml,text/html",
+          accept: ".html,.htm,.xhtml,text/html," + window.TimetableImage.accept,
+          disabled: busy,
           className: "sr-only",
           onChange: (e) => {
             const f = e.target.files && e.target.files[0];
@@ -2440,7 +2460,10 @@
             handleFile(f);
           }
         }
-      ), fileErr && /* @__PURE__ */ h("div", { className: "mt-2 rounded-xl border border-red-400/40 bg-red-400/10 px-3 py-2 text-sm leading-relaxed text-red-200", role: "alert" }, /* @__PURE__ */ h("p", null, fileErr), fileDiag.length > 0 && /* @__PURE__ */ h("ul", { className: "mt-1.5 list-disc space-y-1 pl-5 text-xs text-red-100/90" }, fileDiag.map((d, k) => /* @__PURE__ */ h("li", { key: k, className: "break-words" }, d))), /* @__PURE__ */ h("p", { className: "mt-1.5 text-xs text-red-100/70" }, "\u5DF2\u628A\u89E3\u6790\u5230\u7684\u6587\u5B57\u7247\u6BB5\u6253\u5370\u5230\u6D4F\u89C8\u5668\u63A7\u5236\u53F0\uFF08[XMUM \u8BFE\u8868]\uFF09\uFF0C\u65B9\u4FBF\u6392\u67E5\u3002")), /* @__PURE__ */ h("div", { className: "my-5 flex items-center gap-3 text-xs text-zinc-400" }, /* @__PURE__ */ h("span", { className: "h-px flex-1 bg-zinc-800" }), "\u6216\u7C98\u8D34\u6587\u672C", /* @__PURE__ */ h("span", { className: "h-px flex-1 bg-zinc-800" })), /* @__PURE__ */ h("label", { htmlFor: "paste-box", className: labelCls }, "\u7C98\u8D34\u8BFE\u8868\u6587\u672C\u6216\u7F51\u9875\u6E90\u7801"), /* @__PURE__ */ h(
+      ), progress && h("p", { className: "mt-2 text-sm text-emerald-100", role: "status", "aria-live": "polite" }, progress),
+      busy && h("button", { type: "button", className: "mt-2 min-h-[44px] text-sm text-zinc-100", onClick: () => {
+        job.current?.abort(); job.current = null; setBusy(false); setProgress("已取消识别，可重新选择图片。");
+      } }, "取消识别"), fileErr && /* @__PURE__ */ h("div", { className: "mt-2 rounded-xl border border-red-400/40 bg-red-400/10 px-3 py-2 text-sm leading-relaxed text-red-200", role: "alert" }, /* @__PURE__ */ h("p", null, fileErr), fileDiag.length > 0 && /* @__PURE__ */ h("ul", { className: "mt-1.5 list-disc space-y-1 pl-5 text-xs text-red-100/90" }, fileDiag.map((d, k) => /* @__PURE__ */ h("li", { key: k, className: "break-words" }, d))), /* @__PURE__ */ h("p", { className: "mt-1.5 text-xs text-red-100/70" }, "可重新选择文件，或在下方编辑文字后导入。")), /* @__PURE__ */ h("div", { className: "my-5 flex items-center gap-3 text-xs text-zinc-400" }, /* @__PURE__ */ h("span", { className: "h-px flex-1 bg-zinc-800" }), "\u6216\u7C98\u8D34\u6587\u672C", /* @__PURE__ */ h("span", { className: "h-px flex-1 bg-zinc-800" })), /* @__PURE__ */ h("label", { htmlFor: "paste-box", className: labelCls }, "核对图片识别文字，或粘贴课表文本 / 网页源码"), /* @__PURE__ */ h(
         "textarea",
         {
           id: "paste-box",
@@ -2473,12 +2496,12 @@
         "button",
         {
           type: "button",
-          disabled: sorted.length === 0,
+          disabled: busy || sorted.length === 0,
           onClick: () => onApply(sorted, mode),
           className: "flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold " + (sorted.length ? "bg-sky-400 text-zinc-950 active:bg-sky-300" : "cursor-not-allowed bg-zinc-800 text-zinc-400")
         },
         /* @__PURE__ */ h(I.Check, { size: 18 }),
-        " \u5BFC\u5165\u7C98\u8D34\u5185\u5BB9\uFF08",
+        " 确认导入（",
         sorted.length,
         " \u4E2A\u65F6\u6BB5\uFF09"
       ))
