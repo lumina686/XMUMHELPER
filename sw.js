@@ -1,6 +1,6 @@
 /* Cache only this app's public shell. Keep other apps' caches intact. */
 const PREFIX = 'xmum-helper:' + self.registration.scope + ':';
-const VERSION = PREFIX + '2026-11-29-v2';
+const VERSION = PREFIX + '2026-11-29-v3';
 const SHELL = ['./', 'index.html', 'enhancements.css', 'image-import.js', 'campus-map.webp', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const shellURLs = new Set(SHELL.map(path => new URL(path, self.registration.scope).href));
 self.addEventListener('install', event => {
