@@ -2918,6 +2918,40 @@
 
   // src/features/room.jsx
   var ROOM_URL = "https://eservices.xmu.edu.my/";
+  function StudyRoomCard() {
+    const [schedule, setSchedule] = useState("weekday");
+    const special = schedule === "special";
+    const rooms = [
+      { room: "G05", capacity: 36, close: "00:00" },
+      { room: "G08", capacity: 64, close: "03:00" },
+      { room: "G09", capacity: 78, close: "03:00" },
+      { room: "G10", capacity: 40, close: "00:00" },
+      { room: "G11", capacity: 88, close: "00:00" }
+    ];
+    return h(Card, { className: "study-card" },
+      h(CardTitle, { icon: h(I.Book, { size: 18 }), title: "公共自习室",
+        tone: "bg-sky-400/15 text-sky-300", right: h("span", { className: "study-block" }, "A5 教学楼") }),
+      h("div", { className: "study-summary" },
+        h("span", null, rooms.length, " 间自习室 · 共 ", rooms.reduce((total, room) => total + room.capacity, 0), " 个座位"),
+        h("span", null, "开放时间")),
+      h("div", { className: "study-switch", role: "group", "aria-label": "选择自习室开放时间类型" },
+        [["weekday", "工作日"], ["special", "周末 / 特殊时段"]].map(([value, label]) =>
+          h("button", { key: value, type: "button", "aria-pressed": schedule === value,
+            onClick: () => setSchedule(value) }, label))),
+      h("div", { "aria-live": "polite" },
+        h("p", { className: "study-context" }, special
+          ? "适用于周末、公共假日，以及本科复习周、考试周和学期假期。"
+          : "工作日 18:00 开放，部分房间可用至次日凌晨。"),
+        h("table", { className: "study-table", "aria-label": special ? "周末及特殊时段自习室开放时间" : "工作日自习室开放时间" },
+          h("thead", null, h("tr", null, h("th", { scope: "col" }, "房间"), h("th", { scope: "col" }, "容量"), h("th", { scope: "col" }, "开放时间"))),
+          h("tbody", null, rooms.map(room => h("tr", { key: room.room },
+            h("th", { scope: "row" }, "A5 · ", room.room),
+            h("td", null, room.capacity, " 座"),
+            h("td", null, h("span", { className: "study-time" },
+              h("span", { className: "study-start" }, special ? "08:00" : "18:00"),
+              h("span", null, h("span", { className: "study-until" }, "— 次日 "), room.close)))))))),
+      h("div", { className: "study-footer" }, h("span", null, "2026.09.28 起生效"), h("span", null, "容量不代表实时空位")));
+  }
   function RoomBookingCard() {
     const [cfg, setCfg] = useLocalState("xmum_room_cfg", { time: "", days: "" });
     const [open, setOpen] = useState(false);
@@ -3952,7 +3986,7 @@
       },
       /* @__PURE__ */ h(Glyph, { name: m[2], size: 14 }),
       m[1]
-    )))), guide === "campus" ? /* @__PURE__ */ h("div", { className: "my-3" }, /* @__PURE__ */ h(CampusMapCard, null)) : /* @__PURE__ */ h("div", { className: "mx-auto my-3 w-full max-w-xl" }, /* @__PURE__ */ h(BellGuide, null)), /* @__PURE__ */ h("div", { className: "mx-auto w-full max-w-xl" }, /* @__PURE__ */ h("div", { className: "tool-grid" }, /* @__PURE__ */ h(ToolSection, { id: "booking", label: "教室预约" }, h(RoomBookingCard, null)), /* @__PURE__ */ h(ToolSection, { id: "electricity", label: "宿舍电费" }, h(ElectricityCard, null)), /* @__PURE__ */ h(ToolSection, { id: "gpa", label: "绩点计算" }, h(GpaCard, null)), /* @__PURE__ */ h(ToolSection, { id: "transit", label: "交通出行" }, h(TransitCard, { now })), /* @__PURE__ */ h(ToolSection, { id: "advanced", label: "更多工具" }, h(AdvancedLab, null))), /* @__PURE__ */ h(Footer, { onBoba: () => setPanel("boba") })), panel === "import" && /* @__PURE__ */ h(ImportModal, { customized, onApply: applyImport, onFileApply: applyFile, onManual: () => setPanel("manage"), onClose: close }), panel === "manage" && /* @__PURE__ */ h(ManageDrawer, { courses, setCourses, markCustom, onClose: close }), panel === "fulltt" && /* @__PURE__ */ h(FullTimetable, { now, cal, courses, onClose: close, onImport: () => setPanel("import") }), panel === "calendar" && /* @__PURE__ */ h(CalendarModal, { cal, setCal, now, onClose: close }), panel === "boba" && /* @__PURE__ */ h(BobaModal, { onClose: close }), toast && /* @__PURE__ */ h("div", { className: "fixed inset-x-0 z-[60] flex justify-center px-4", style: { bottom: "calc(16px + env(safe-area-inset-bottom, 0px))" }, role: "status" }, /* @__PURE__ */ h("div", { className: "sheet flex w-full max-w-md items-center justify-between gap-3 rounded-2xl border border-emerald-400/50 bg-zinc-900 px-4 py-3 shadow-lg" }, /* @__PURE__ */ h("span", { className: "flex min-w-0 items-center gap-2 text-sm text-zinc-50" }, /* @__PURE__ */ h(I.Check, { size: 18, className: "shrink-0 text-emerald-300" }), /* @__PURE__ */ h("span", { className: "break-words" }, toast.msg)), /* @__PURE__ */ h(
+    )))), guide === "campus" ? /* @__PURE__ */ h("div", { className: "my-3" }, /* @__PURE__ */ h(CampusMapCard, null)) : /* @__PURE__ */ h("div", { className: "mx-auto my-3 w-full max-w-xl" }, /* @__PURE__ */ h(BellGuide, null)), /* @__PURE__ */ h("div", { className: "mx-auto w-full max-w-xl" }, /* @__PURE__ */ h("div", { className: "tool-grid" }, /* @__PURE__ */ h(ToolSection, { id: "study-rooms", label: "公共自习室" }, h(StudyRoomCard, null)), h(ToolSection, { id: "booking", label: "教室预约" }, h(RoomBookingCard, null)), /* @__PURE__ */ h(ToolSection, { id: "electricity", label: "宿舍电费" }, h(ElectricityCard, null)), /* @__PURE__ */ h(ToolSection, { id: "gpa", label: "绩点计算" }, h(GpaCard, null)), /* @__PURE__ */ h(ToolSection, { id: "transit", label: "交通出行" }, h(TransitCard, { now })), /* @__PURE__ */ h(ToolSection, { id: "advanced", label: "更多工具" }, h(AdvancedLab, null))), /* @__PURE__ */ h(Footer, { onBoba: () => setPanel("boba") })), panel === "import" && /* @__PURE__ */ h(ImportModal, { customized, onApply: applyImport, onFileApply: applyFile, onManual: () => setPanel("manage"), onClose: close }), panel === "manage" && /* @__PURE__ */ h(ManageDrawer, { courses, setCourses, markCustom, onClose: close }), panel === "fulltt" && /* @__PURE__ */ h(FullTimetable, { now, cal, courses, onClose: close, onImport: () => setPanel("import") }), panel === "calendar" && /* @__PURE__ */ h(CalendarModal, { cal, setCal, now, onClose: close }), panel === "boba" && /* @__PURE__ */ h(BobaModal, { onClose: close }), toast && /* @__PURE__ */ h("div", { className: "fixed inset-x-0 z-[60] flex justify-center px-4", style: { bottom: "calc(16px + env(safe-area-inset-bottom, 0px))" }, role: "status" }, /* @__PURE__ */ h("div", { className: "sheet flex w-full max-w-md items-center justify-between gap-3 rounded-2xl border border-emerald-400/50 bg-zinc-900 px-4 py-3 shadow-lg" }, /* @__PURE__ */ h("span", { className: "flex min-w-0 items-center gap-2 text-sm text-zinc-50" }, /* @__PURE__ */ h(I.Check, { size: 18, className: "shrink-0 text-emerald-300" }), /* @__PURE__ */ h("span", { className: "break-words" }, toast.msg)), /* @__PURE__ */ h(
       "button",
       {
         type: "button",

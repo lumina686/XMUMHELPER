@@ -1,4 +1,32 @@
 /* Layout and accessibility improvements for lumina686's fork. */
+.study-block { color: #b6e5d0; font-size: 12px; border: 1px solid #497463; border-radius: 20px; padding: 4px 9px; white-space: nowrap; }
+.study-summary, .study-footer { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.study-summary { margin: 0 0 12px; color: #c3e3d5; font-size: 13px; }
+.study-summary > :last-child { color: #a0c6b6; font-size: 12px; }
+.study-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; border-radius: 24px; padding: 4px; background: #07291f; border: 1px solid #396454; }
+.study-switch button { border-radius: 20px; min-height: 44px; padding: 8px 6px; font-size: 14px; font-weight: 600; color: #bbdfd0; }
+.study-switch button[aria-pressed="true"] { background: #5ce4b6; color: #073d2d; }
+.study-context { min-height: 42px; margin: 12px 0 10px; color: #bbd9cb; font-size: 12px; line-height: 1.65; }
+.study-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.study-table thead th { padding: 0 10px 8px; font-size: 12px; font-weight: 400; text-align: left; color: #a2c6b6; }
+.study-table tr > :last-child { text-align: right; }
+.study-table tbody th, .study-table tbody td { padding: 17px 10px; border-bottom: 1px solid #345c4d; background: #0a3026; }
+.study-table tbody th { border-left: 1px solid #345c4d; font-weight: 600; text-align: left; white-space: nowrap; }
+.study-table tbody td:nth-child(2) { font-size: 13px; color: #bddbcd; white-space: nowrap; }
+.study-table tbody td:last-child { border-right: 1px solid #345c4d; }
+.study-table tbody tr:first-child > * { border-top: 1px solid #345c4d; }
+.study-table tbody tr:first-child th { border-top-left-radius: 14px; }
+.study-table tbody tr:first-child td:last-child { border-top-right-radius: 14px; }
+.study-table tbody tr:last-child th { border-bottom-left-radius: 14px; }
+.study-table tbody tr:last-child td:last-child { border-bottom-right-radius: 14px; }
+.study-time { display: flex; justify-content: flex-end; align-items: flex-end; gap: 4px; font-variant-numeric: tabular-nums; }
+.study-time > span { white-space: nowrap; }
+.study-until { color: #9fc8b6; font-size: 11px; }
+.study-footer { margin-top: 14px; color: #a3c7b6; font-size: 11px; }
+@media (max-width: 380px) {
+  .study-table tbody th, .study-table tbody td, .study-table thead th { padding-left: 7px; padding-right: 7px; }
+  .study-time { flex-direction: column; gap: 0; }
+}
 .auto-attendance-link {
   display: flex; min-height: 56px; min-width: 0;
   flex-direction: column; align-items: center; justify-content: center; gap: 4px;
