@@ -2253,19 +2253,18 @@
     return /* @__PURE__ */ h("p", { className: "mb-3 flex items-start gap-2 rounded-xl border px-3 py-2 text-sm font-medium leading-snug " + cls, role: "status" }, /* @__PURE__ */ h(Glyph, { name: icon, size: 16, className: "mt-0.5 shrink-0" }), /* @__PURE__ */ h("span", null, text));
   }
   function AutoAttendanceLinks() {
-    const repository = "https://github.com/lumina686/xmu-attendance-monitor";
     return h("section", { className: "auto-attendance mb-3 rounded-2xl border border-emerald-300/25 bg-emerald-300/10 p-3", "aria-label": "自动签到程序" },
       h("div", { className: "mb-3 flex items-center gap-2 text-sm font-semibold text-emerald-100" },
         h(I.Zap, { size: 16, "aria-hidden": "true" }), "自动签到",
         h("span", { className: "text-xs font-normal text-zinc-300" }, "选择你的设备")),
       h("div", { className: "grid grid-cols-2 gap-2" },
-        h("a", { href: repository + "#安装", target: "_blank", rel: "noopener noreferrer", className: "auto-attendance-link", "aria-label": "Windows 自动签到：打开 GitHub 安装说明（新窗口）" },
+        h("a", { href: "attendance.html#windows", className: "auto-attendance-link", "aria-label": "Windows 自动签到：查看下载与课表配置说明" },
           h("span", { className: "font-semibold" }, "Windows"),
-          h("span", { className: "text-xs text-zinc-300" }, "安装与使用说明")),
-        h("a", { href: repository + "/releases/tag/android-v0.1.0", target: "_blank", rel: "noopener noreferrer", className: "auto-attendance-link", "aria-label": "安卓自动签到：打开 GitHub 测试版下载页（新窗口）" },
+          h("span", { className: "text-xs text-zinc-300" }, "下载与使用说明")),
+        h("a", { href: "attendance.html#android", className: "auto-attendance-link", "aria-label": "安卓自动签到：下载通用版 APK 与课表说明" },
           h("span", { className: "font-semibold" }, "安卓"),
-          h("span", { className: "text-xs text-zinc-300" }, "下载测试版 APK"))),
-      h("p", { className: "mt-2 text-xs text-zinc-300" }, "首次使用需安装配置，每节课到场后确认开始。"));
+          h("span", { className: "text-xs text-zinc-300" }, "下载通用版 APK"))),
+      h("p", { className: "mt-2 text-xs text-zinc-300" }, "支持自定义课表，每节课到场后确认开始。"));
   }
   function CourseCard({ now, cal, onCal, onFull, courses, onImport, onManage, customized }) {
     const sec = Math.floor(now.getTime() / 1e3);
